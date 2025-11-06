@@ -1,0 +1,829 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Yozouw — Single File (Login + App)</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* ----------------- GLOBAL (keep app visuals identical) ----------------- */
+:root{
+  --bg-1:#040006; --bg-2:#0a0014;
+  --neon-purp:#b24bff; --neon-cyan:#3af0ff;
+  --glass:rgba(255,255,255,0.03);
+  --maxw:420px; --radius:14px;
+  font-family:'Orbitron',sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:
+  radial-gradient(800px 300px at 8% 8%, rgba(178,75,255,0.06), transparent),
+  radial-gradient(700px 300px at 92% 88%, rgba(58,240,255,0.02), transparent),
+  linear-gradient(180deg,var(--bg-1),var(--bg-2)); color:#dfe; -webkit-font-smoothing:antialiased}
+.container{width:100%;max-width:var(--maxw);margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:14px;position:relative}
+
+/* (Original app CSS kept exactly as provided) */
+/* status with 3D-like icons */
+.status-box{
+  position:fixed; right:16px; top:12px; z-index:140; display:flex;gap:10px;
+  align-items:center;padding:10px 12px;border-radius:12px;background:linear-gradient(90deg, rgba(178,75,255,0.08), rgba(58,240,255,0.03));
+  border:1px solid rgba(255,255,255,0.04); box-shadow:0 12px 30px rgba(0,0,0,0.5);backdrop-filter:blur(6px);
+  opacity:0; transform:translateY(-8px); transition:opacity .45s ease, transform .45s ease;
+}
+.status-box.show{opacity:1; transform:translateY(0)}
+.status-col{display:flex;flex-direction:column;gap:4px;font-weight:800}
+.status-label{font-size:12px;opacity:0.9}
+.status-value{font-size:14px}
+.icon-3d{
+  width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(160deg, rgba(255,255,255,0.02), rgba(0,0,0,0.2));
+  box-shadow: 0 8px 18px rgba(178,75,255,0.08), 0 2px 8px rgba(0,0,0,0.6);
+  position:relative; overflow:visible;
+  border:1px solid rgba(255,255,255,0.03);
+}
+.icon-3d .mesh{
+  width:34px;height:34px;border-radius:6px;background:linear-gradient(135deg,#2a1b3a,#6f4cf0);
+  box-shadow: inset 0 6px 14px rgba(255,255,255,0.04), 0 6px 18px rgba(0,0,0,0.6);
+  transform:translateZ(6px); position:relative;
+}
+.icon-3d .glow{position:absolute;inset:-6px;border-radius:10px;filter:blur(8px);opacity:0.6;background:linear-gradient(90deg, rgba(178,75,255,0.25), rgba(58,240,255,0.12)); animation:glowPulse 2.4s ease-in-out infinite;}
+@keyframes glowPulse{0%{transform:scale(0.96);opacity:0.45}50%{transform:scale(1.06);opacity:0.8}100%{transform:scale(0.96);opacity:0.45}}
+
+/* layout */
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:56px;height:56px;border-radius:12px;overflow:hidden;border:2px solid rgba(255,255,255,0.04)}
+.logo img{width:100%;height:100%;object-fit:cover}
+.title{font-size:16px;color:var(--neon-purp);font-weight:800}
+.hero{border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,0.04);background:linear-gradient(90deg, rgba(178,75,255,0.04), rgba(58,240,255,0.02));box-shadow:0 14px 40px rgba(0,0,0,0.55);height:120px;margin-bottom:12px}
+
+/* controls: icons row */
+.controls{display:flex;gap:12px;padding:6px 2px;justify-content:space-around;margin-bottom:8px}
+.ctrl{width:64px;height:64px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));border:1px solid rgba(255,255,255,0.03);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.ctrl .icon{font-size:20px;color:var(--neon-cyan)}
+.ctrl .lbl{font-size:0.85rem;font-weight:800;color:#dfe} /* smaller menu text */
+
+/* viewport slider */
+.viewport{height:360px;border-radius:12px;overflow:hidden;border:1px solid rgba(178,75,255,0.06);background:linear-gradient(180deg,#061018,#041018);box-shadow:0 10px 40px rgba(0,0,0,0.6)}
+.slider{height:100%;display:flex;transition:transform .42s cubic-bezier(.2,.9,.2,1);will-change:transform}
+.panel{flex:0 0 100%;padding:14px;box-sizing:border-box}
+.panel .heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+
+/* form elements */
+.form-row{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.field{flex:1;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:#dfe;font-weight:700}
+.select{padding:12px;border-radius:10px;background:transparent;border:1px solid rgba(255,255,255,0.03);color:#dfe;font-weight:700;width:180px}
+.btn{padding:10px 12px;border-radius:10px;border:none;cursor:pointer;font-weight:900}
+.btn-main{background:linear-gradient(90deg,var(--neon-purp),var(--neon-cyan));color:#081020}
+.btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.03);color:#dfe}
+
+/* overlay custom alert (center) */
+.custom-alert{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:200;background:rgba(0,0,0,0.45);backdrop-filter:blur(6px)}
+.custom-alert.show{display:flex;animation:fadeIn .28s ease}
+@keyframes fadeIn{from{opacity:0;transform:scale(0.98)}to{opacity:1;transform:scale(1)}}
+.alert-card{width:92%;max-width:420px;background:linear-gradient(180deg,#0b0710,#081018);border-radius:12px;padding:18px;border:1px solid rgba(255,255,255,0.04);box-shadow:0 20px 60px rgba(0,0,0,0.6);text-align:center}
+.alert-icon{font-size:36px;color:#ffb84d;margin-bottom:8px}
+.alert-text{font-weight:900;color:#ffd;margin-bottom:12px}
+.alert-btn{padding:10px 14px;border-radius:10px;border:none;background:linear-gradient(90deg,var(--neon-purp),var(--neon-cyan));color:#081020;font-weight:900}
+
+/* overlay process */
+.overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:linear-gradient(rgba(0,0,0,0.65), rgba(0,0,0,0.85));z-index:150;padding:20px}
+.overlay.show{display:flex}
+.overlay-card{width:100%;max-width:420px;border-radius:12px;padding:14px;background:linear-gradient(180deg,#071018,#021018);border:1px solid rgba(255,255,255,0.03)}
+.overlay-top{display:flex;gap:12px;align-items:center}
+.loader{width:64px;height:64px;border-radius:999px;border:6px solid rgba(255,255,255,0.03);display:flex;align-items:center;justify-content:center}
+.spinner{width:36px;height:36px;border-radius:999px;border:5px solid transparent;border-top-color:var(--neon-cyan);animation:spin 800ms linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.exec-text{font-weight:900;color:var(--neon-purp);font-size:16px;white-space:pre-line}
+.typed{margin-top:8px;color:#bfe;font-weight:800;min-height:22px}
+
+/* bottom nav */
+.bottom{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;width:calc(100% - 36px);max-width:var(--maxw);background:rgba(2,6,10,0.7);border-radius:14px;padding:8px 12px;border:1px solid rgba(255,255,255,0.03);display:flex;justify-content:space-around}
+.bottom button{background:transparent;border:none;color:#dfe;font-weight:800;cursor:pointer;font-size:0.9rem}
+.bottom button.active{color:var(--neon-purp)}
+
+/* success banner */
+.success{margin-top:12px;padding:10px;border-radius:10px;background:linear-gradient(90deg,#b6ff7b,#7bf1ff);color:#041018;font-weight:900;text-align:center}
+
+/* small */
+.note{color:#bfe;font-size:13px;margin-top:8px}
+
+/* ========== ADDED: logout button styles (injected) ========== */
+#logoutBtn {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  background: transparent;
+  border: none;
+  font-size: 22px;
+  cursor: pointer;
+  color: #dfe;
+  text-shadow: 0 0 6px rgba(178,75,255,0.6);
+  transition: transform 0.16s, text-shadow 0.16s;
+  z-index: 9999;
+  padding:6px;
+  border-radius:8px;
+}
+#logoutBtn:hover{ transform: scale(1.12); text-shadow: 0 0 12px rgba(178,75,255,0.95); }
+
+/* disabled look (keeps visual same but shows element disabled and not interactive) */
+[aria-locked="true"] .ctrl { cursor: not-allowed; opacity: 0.6; pointer-events: none; }
+[aria-locked="true"] .btn { pointer-events: none; opacity: 0.6; }
+[aria-locked="true"] .btn-ghost { pointer-events: none; opacity: 0.6; }
+[aria-locked="true"] input, [aria-locked="true"] select { pointer-events: none; opacity: 0.6; }
+
+/* ----------------- LOGIN MODAL / PANEL (NEW) ----------------- */
+/* A centered login card that appears before allowing interactions */
+#loginLayer {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9998;
+  backdrop-filter: blur(6px);
+  background: linear-gradient(rgba(2,2,6,0.6), rgba(2,2,6,0.6));
+}
+#loginCard{
+  width:92%; max-width:420px; padding:22px; border-radius:14px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  border:1px solid rgba(255,255,255,0.04); box-shadow:0 18px 60px rgba(0,0,0,0.6);
+  color:#dfe;
+}
+#loginCard h2{margin:0;font-size:18px;color:var(--neon-purp);letter-spacing:1px}
+.login-field{width:100%;padding:12px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:#dfe;font-weight:800;margin-top:10px}
+.login-btn{width:100%; margin-top:16px; padding:12px;border-radius:10px;border:none; cursor:pointer;font-weight:900;background:linear-gradient(90deg,var(--neon-purp),var(--neon-cyan)); color:#081020;}
+.login-err{color:#ffb3b3;font-weight:800;margin-top:10px;text-align:center;display:none}
+.login-sub{color:#bfe;font-size:13px;margin-top:10px;text-align:center}
+
+/* small helper text under disabled mode */
+.lock-hint{position:fixed;left:12px;bottom:86px;background:rgba(2,6,10,0.7);padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);color:#dfe;font-weight:800;z-index:9997;display:none}
+.lock-hint.show{display:block}
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN LAYER (NEW) ================= -->
+<div id="loginLayer" role="dialog" aria-modal="true" aria-label="Login panel" style="display:none">
+  <div id="loginCard">
+    <div style="display:flex;gap:12px;align-items:center;margin-bottom:8px">
+      <div style="width:56px;height:56px;border-radius:12px;overflow:hidden;border:2px solid rgba(255,255,255,0.04)"><img src="https://img1.pixhost.to/images/9868/656998932_zion.jpg" style="width:100%;height:100%;object-fit:cover" alt="logo"></div>
+      <div>
+        <h2>yozouw</h2>
+        <div class="login-sub">Sign in to continue</div>
+      </div>
+    </div>
+
+    <input id="loginUser" class="login-field" placeholder="Username" autocomplete="username" />
+    <input id="loginPass" class="login-field" placeholder="Password" type="password" autocomplete="current-password" />
+    <button id="loginBtn" class="login-btn" aria-label="Login">LOGIN</button>
+    <div id="loginErr" class="login-err" role="status" aria-live="polite"></div>
+    <div class="login-sub" style="margin-top:12px;font-size:13px;color:#bfe">username: <strong>davznewera</strong> &nbsp; password: <strong>davz1231</strong></div>
+  </div>
+</div>
+
+<!-- small hint to indicate locked UI when not logged -->
+<div id="lockHint" class="lock-hint">Login required — gunakan panel login</div>
+
+<!-- ================= ORIGINAL APP HTML (UNCHANGED) ================= -->
+  <div class="container" role="application" aria-label="Yozouw Final (Safe)">
+
+    <!-- status with 3D icons -->
+    <div id="statusBox" class="status-box" aria-live="polite">
+      <div class="icon-3d" aria-hidden="true" title="Server">
+        <div class="glow"></div>
+        <div class="mesh" style="transform:rotateX(12deg) rotateY(-12deg)"></div>
+      </div>
+      <div class="status-col">
+        <div class="status-label">Server</div>
+        <div class="status-value" id="serverStatus">Active</div>
+      </div>
+
+      <div style="width:8px"></div>
+
+      <div class="icon-3d" aria-hidden="true" title="Sender">
+        <div class="glow"></div>
+        <div class="mesh" style="transform:rotateX(-10deg) rotateY(10deg)"></div>
+      </div>
+      <div class="status-col">
+        <div class="status-label">Senders Online</div>
+        <div class="status-value" id="senderCount">3</div>
+      </div>
+    </div>
+
+    <!-- Logout button (icon only) -->
+    <button id="logoutBtn" title="Logout" style="display:none">🔐</button>
+
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo"><img src="https://img1.pixhost.to/images/9868/656998932_zion.jpg" alt="logo"></div>
+        <div class="title">yozouw updates engine</div>
+      </div>
+      <div style="margin-left:auto;color:#bfb;font-weight:700">v1.0</div>
+    </div>
+
+    <div class="hero"><img src="https://img1.pixhost.to/images/9868/656998932_zion.jpg" style="width:100%;height:100%;object-fit:cover" alt="header-banner"></div>
+
+    <div class="controls" role="navigation">
+      <div class="ctrl" id="ctlHome"><div class="icon">🏠</div><div class="lbl">Home</div></div>
+      <div class="ctrl" id="ctlFitur"><div class="icon">🧩</div><div class="lbl">Fitur</div></div>
+      <div class="ctrl" id="ctlNetErr"><div class="icon">📡</div><div class="lbl">Network</div></div>
+      <div class="ctrl" id="ctlChat"><div class="icon">💬</div><div class="lbl">Chat</div></div>
+      <div class="ctrl" id="ctlProfile"><div class="icon">👤</div><div class="lbl">Profil</div></div>
+    </div>
+
+    <div class="viewport" aria-live="polite">
+      <div id="slider" class="slider">
+
+        <!-- HOME -->
+        <section class="panel" id="viewHome">
+          <div class="heading"><div class="h">Home</div><div class="s">Overview</div></div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <div style="flex:1;min-width:120px">
+              <div style="font-weight:800;color:var(--neon-cyan)">Online Users</div>
+              <div style="font-size:20px;font-weight:900;margin-top:6px" id="homeUsers">1</div>
+            </div>
+            <div style="flex:1;min-width:120px">
+              <div style="font-weight:800;color:var(--neon-cyan)">Active Sessions</div>
+              <div style="font-size:20px;font-weight:900;margin-top:6px" id="homeTasks">0</div>
+            </div>
+          </div>
+          <div class="note"></div>
+        </section>
+
+        <!-- FITURDAVZ -->
+        <section class="panel" id="viewFitur">
+          <div class="heading"><div class="h">Fitur</div><div class="s">Pilih aksi & jalankan</div></div>
+
+          <div class="form-row">
+            <input id="fiturTarget" class="field" placeholder="Masukkan nomor target +62" aria-label="Masukkan nomor target +62"/>
+            <select id="fiturType" class="select" aria-label="Pilih aksi">
+              <option>Crash-Phone</option>
+              <option>Blank-Ios</option>
+              <option>Black-Screen</option>
+              <option>Buldozer-Brutal</option>
+            </select>
+          </div>
+
+          <div class="form-row" style="margin-top:12px">
+            <button id="attackFitur" class="btn btn-main">attack🔥</button>
+            <button id="fiturCancel" class="btn btn-ghost">BATAL</button>
+          </div>
+
+          <div id="fiturStatus" class="note" style="margin-top:12px">Status: -</div>
+        </section>
+
+        <!-- NETWORK ERROR -->
+        <section class="panel" id="viewNetErr">
+          <div class="heading"><div class="h">Network</div><div class="s">Analitik</div></div>
+
+          <div class="form-row">
+            <input id="netTarget" class="field" placeholder="Masukkan URL target (harus diawali https://)" aria-label="URL target"/>
+            <select id="netMode" class="select"><option>Low Load</option><option selected>Medium Load</option><option>High Load</option></select>
+          </div>
+
+          <div class="form-row" style="margin-top:12px">
+            <button id="attackNet" class="btn btn-main">attack🔥</button>
+            <button id="netCancel" class="btn btn-ghost">BATAL</button>
+          </div>
+
+          <div id="netStatus" class="note" style="margin-top:12px">Status: -</div>
+        </section>
+
+        <!-- CHAT -->
+        <section class="panel" id="viewChat">
+          <div class="heading"><div class="h">Chat</div><div class="s">Assistant</div></div>
+          <div id="chatBody" style="background:#031018;border-radius:10px;padding:10px;height:180px;overflow:auto;border:1px solid rgba(255,255,255,0.02);font-size:14px;color:#bfe"></div>
+          <div class="form-row" style="margin-top:8px">
+            <input id="chatInput" class="field" placeholder="Tulis pesan..." />
+            <button id="chatSend" class="btn btn-main">KIRIM</button>
+          </div>
+        </section>
+
+        <!-- PROFILE -->
+        <section class="panel" id="viewProfile">
+          <div class="heading"><div class="h">Profil</div><div class="s">User Info</div></div>
+          <div style="display:flex;gap:12px;align-items:center">
+            <div style="width:86px;height:86px;border-radius:12px;overflow:hidden;border:2px solid rgba(255,255,255,0.04)"><img src="https://img1.pixhost.to/images/9868/656998932_zion.jpg" style="width:100%;height:100%;object-fit:cover" alt="avatar"></div>
+            <div>
+              <div style="font-weight:900;font-size:16px" id="profName">davznewera</div>
+              <div style="color:#bfe;margin-top:6px">ID: <span id="profId">#0001</span></div>
+              <div style="color:#bfe;margin-top:6px">Versi: <span id="profVer">v1.0</span></div>
+            </div>
+          </div>
+
+  <div style="margin-top:18px;display:flex;gap:12px">
+
+  </div>
+</section>
+
+      </div>
+    </div>
+
+    <!-- overlay process -->
+    <div id="overlay" class="overlay" aria-hidden="true">
+      <div class="overlay-card" role="dialog" aria-modal="true" aria-label="Proses">
+        <div class="overlay-top">
+          <div class="loader"><div class="spinner" aria-hidden="true"></div></div>
+          <div style="flex:1">
+            <div id="execTitle" style="font-size:12px;color:#9fd;font-weight:800">Menjalankan...</div>
+            <div class="exec-text" id="execText">Memproses...</div>
+            <div class="typed" id="typed"></div>
+          </div>
+          <div style="margin-left:8px"><button id="overlayCancel" class="btn btn-ghost">BATAL</button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- custom alert -->
+    <div id="alertBox" class="custom-alert" aria-hidden="true">
+      <div class="alert-card">
+        <div class="alert-icon">⚠️</div>
+        <div class="alert-text" id="alertText">Peringatan</div>
+        <button id="alertOk" class="alert-btn">OK</button>
+      </div>
+    </div>
+
+    <div class="bottom" role="navigation">
+      <button id="navHome" class="active">Home</button>
+      <button id="navFitur">Fitur</button>
+      <button id="navNetErr">Network</button>
+      <button id="navChat">Chat</button>
+      <button id="navProfile">Profil</button>
+    </div>
+  </div>
+
+<script>
+/*
+  Combined single-file logic:
+  - Login is embedded in same file (L2 behavior: login layer shown first)
+  - Credentials (demo): davznewera / davz1231
+  - On login success: set localStorage.auth="1", show app, enable interactions, show logout button
+  - On logout: clear auth, show login layer again
+  - Actions (startOverlay etc.) are wrapped to block when not logged in
+*/
+
+/* ---------- Helper: keep original app functions working ---------- */
+/* (Original app JS preserved below; we'll add guards around perilous calls) */
+
+/* Small util */
+function isLoggedIn(){
+  return localStorage.getItem('auth') === '1';
+}
+
+/* ---------- LOGIN LAYER HANDLING ---------- */
+(function(){
+  const loginLayer = document.getElementById('loginLayer');
+  const loginBtn = document.getElementById('loginBtn');
+  const loginUser = document.getElementById('loginUser');
+  const loginPass = document.getElementById('loginPass');
+  const loginErr = document.getElementById('loginErr');
+  const lockHint = document.getElementById('lockHint');
+
+  const CORRECT_USER = "davznewera";
+  const CORRECT_PASS = "davz1231";
+
+  function showLogin(reason){
+    loginErr.style.display = 'none';
+    loginErr.textContent = '';
+    loginLayer.style.display = 'flex';
+    lockHint.classList.add('show');
+  }
+  function hideLogin(){
+    loginLayer.style.display = 'none';
+    lockHint.classList.remove('show');
+  }
+
+  // initial display: show login if not logged
+  if(!isLoggedIn()){
+    showLogin();
+    // disable interactions visually (aria-locked attribute)
+    document.querySelector('.container').setAttribute('aria-locked','true');
+  } else {
+    hideLogin();
+    document.querySelector('.container').removeAttribute('aria-locked');
+    // show logout button
+    const lb = document.getElementById('logoutBtn'); if(lb) lb.style.display='block';
+  }
+
+  // Login action
+  loginBtn.addEventListener('click', function(){
+    const u = (loginUser.value||'').trim();
+    const p = (loginPass.value||'').trim();
+    if(!u || !p){
+      loginErr.style.display='block'; loginErr.textContent='Username dan password harus diisi.'; return;
+    }
+    if(u === CORRECT_USER && p === CORRECT_PASS){
+      try{
+        localStorage.setItem('auth','1');
+        localStorage.setItem('user', CORRECT_USER);
+      }catch(e){}
+      hideLogin();
+      document.querySelector('.container').removeAttribute('aria-locked');
+      const lb = document.getElementById('logoutBtn'); if(lb) lb.style.display='block';
+      // focus first control
+      const firstCtrl = document.getElementById('ctlHome');
+      if(firstCtrl) firstCtrl.focus();
+    } else {
+      loginErr.style.display='block'; loginErr.textContent='Kredensial salah — coba lagi.';
+    }
+  });
+
+  // Enter key support
+  [loginUser, loginPass].forEach(el=>{
+    el.addEventListener('keydown', (ev)=>{
+      if(ev.key === 'Enter') loginBtn.click();
+    });
+  });
+
+  // Logout behavior (in-page): clear auth and return to login layer
+  const logoutBtn = document.getElementById('logoutBtn');
+  if(logoutBtn){
+    logoutBtn.addEventListener('click', function(){
+      try{ localStorage.removeItem('auth'); }catch(e){}
+      // show login
+      showLogin();
+      document.querySelector('.container').setAttribute('aria-locked','true');
+      logoutBtn.style.display='none';
+    });
+  }
+})();
+
+/* ---------- Original app JS (preserved) ---------- */
+/* slider navigation (slide left-right) */
+const slider = document.getElementById('slider');
+const navIds = ['viewHome','viewFitur','viewNetErr','viewChat','viewProfile'];
+let idx = 0;
+function show(i){
+  idx = i;
+  slider.style.transform = `translateX(${ - i * 100 }%)`;
+  document.querySelectorAll('.bottom button').forEach((b,bi)=> b.classList.toggle('active', bi===i));
+}
+document.getElementById('navHome').addEventListener('click', ()=> show(0));
+document.getElementById('navFitur').addEventListener('click', ()=> show(1));
+document.getElementById('navNetErr').addEventListener('click', ()=> show(2));
+document.getElementById('navChat').addEventListener('click', ()=> show(3));
+document.getElementById('navProfile').addEventListener('click', ()=> show(4));
+document.getElementById('ctlHome').addEventListener('click', ()=> show(0));
+document.getElementById('ctlFitur').addEventListener('click', ()=> show(1));
+document.getElementById('ctlNetErr').addEventListener('click', ()=> show(2));
+document.getElementById('ctlChat').addEventListener('click', ()=> show(3));
+document.getElementById('ctlProfile').addEventListener('click', ()=> show(4));
+
+/* show statusBox */
+const statusBox = document.getElementById('statusBox');
+setTimeout(()=> statusBox.classList.add('show'), 120);
+
+/* online / sender counts (static ) */
+const senderCountEl = document.getElementById('senderCount');
+const homeUsersEl = document.getElementById('homeUsers');
+let onlineCount = 1; // you alone by default
+let senderOnline = 3; // requested default
+function refreshStatus(){
+  document.getElementById('serverStatus').textContent = 'Active';
+  senderCountEl.textContent = senderOnline;
+  homeUsersEl.textContent = onlineCount;
+}
+refreshStatus();
+
+/* overlay  helpers */
+const overlay = document.getElementById('overlay');
+const execText = document.getElementById('execText');
+const execTitle = document.getElementById('execTitle');
+const typed = document.getElementById('typed');
+const overlayCancel = document.getElementById('overlayCancel');
+let tick = null, typing = null;
+
+function typeEffect(el, text, speed=40, cb){
+  el.textContent = '';
+  let i=0;
+  if(typing) clearInterval(typing);
+  typing = setInterval(()=> {
+    el.textContent += text.charAt(i) || '';
+    i++;
+    if(i>text.length){ clearInterval(typing); typing=null; if(cb) cb(); }
+  }, speed);
+}
+
+/* start overlay and finish after duration -- WRAPPED to block when not logged in */
+(function(){
+  const originalStart = window.startOverlay;
+  // We'll define startOverlay below (preserving behavior) but guard it
+})();
+
+function startOverlay({title='Menjalankan...', typedText=null, duration=3200, finalBanner=null} = {}){
+  if(!isLoggedIn()){
+    const alertBox = document.getElementById('alertBox');
+    const alertText = document.getElementById('alertText');
+    if(alertBox && alertText){
+      alertText.textContent = 'Harap login terlebih dahulu untuk menjalankan aksi.';
+      alertBox.classList.add('show'); alertBox.setAttribute('aria-hidden','false');
+    } else {
+      alert('Harap login terlebih dahulu untuk menjalankan aksi.');
+    }
+    return;
+  }
+
+  const LOADING_LINES = [
+    'Otw mampuss😈',
+    'Otw mampuss😈',
+    'Otw mampuss😈',
+    'Otw mampuss😈',
+    'Otw mampuss😈'
+  ];
+  overlay.classList.add('show'); overlay.setAttribute('aria-hidden','false');
+  execTitle.textContent = title;
+  execText.textContent = LOADING_LINES.join('\n');
+  typed.textContent = '';
+  if(typedText) typeEffect(typed, typedText, 45);
+  let elapsed = 0;
+  tick = setInterval(()=> {
+    elapsed += 300;
+    if(elapsed >= duration){
+      clearInterval(tick); tick = null;
+      typed.textContent = '';
+      overlay.classList.remove('show'); overlay.setAttribute('aria-hidden','true');
+      if(finalBanner) showBanner(finalBanner);
+      // increment home tasks
+      const homeTasks = document.getElementById('homeTasks');
+      homeTasks.textContent = (Number(homeTasks.textContent)||0) + 1;
+    }
+  },300);
+}
+
+overlayCancel.addEventListener('click', ()=> {
+  if(tick) clearInterval(tick); if(typing) clearInterval(typing);
+  overlay.classList.remove('show'); overlay.setAttribute('aria-hidden','true');
+});
+
+/* custom alert box */
+const alertBox = document.getElementById('alertBox');
+const alertText = document.getElementById('alertText');
+const alertOk = document.getElementById('alertOk');
+function showAlert(msg){
+  alertText.textContent = msg;
+  alertBox.classList.add('show'); alertBox.setAttribute('aria-hidden','false');
+}
+alertOk.addEventListener('click', ()=> { alertBox.classList.remove('show'); alertBox.setAttribute('aria-hidden','true'); });
+
+/* Helpers for validation */
+function isPlus62Number(s){
+  // Accept strings starting exactly with "+62" followed by 6-15 digits roughly
+  return /^\+62[0-9]{6,15}$/.test(s);
+}
+function isHttpsUrl(u){
+  try{ const url = new URL(u); return url.protocol === 'https:'; }catch(e){ return false; }
+}
+
+/* Fitur (with +62 validation) */
+document.getElementById('attackFitur').addEventListener('click', ()=>{
+  const raw = (document.getElementById('fiturTarget').value || '').trim();
+  const type = document.getElementById('fiturType').value;
+  if(!raw){
+    showAlert('⚠️ Masukkan nomor target!!');
+    return;
+  }
+  if(!raw.startsWith('+62')){
+    showAlert('⚠️ Nomor harus diawali dengan +62!!');
+    return;
+  }
+  // enforce stricter format
+  if(!isPlus62Number(raw)){
+    showAlert('⚠️ Format nomor tidak valid. Contoh: +6289xxxxxxx');
+    return;
+  }
+  document.getElementById('fiturStatus').textContent = `Menjalankan: ${type} → ${raw}`;
+  startOverlay({title:`Target: ${raw}`, typedText:`Menjalankan ${type} ke ${raw}...`, duration:3200, finalBanner:`✅ ${type} berhasil dikirim`});
+});
+
+/* cancel button for fitur */
+document.getElementById('fiturCancel').addEventListener('click', ()=> {
+  document.getElementById('fiturStatus').textContent = 'Status: -';
+  document.getElementById('fiturTarget').value = '';
+});
+
+/* Network (https validation) */
+document.getElementById('attackNet').addEventListener('click', ()=>{
+  const target = (document.getElementById('netTarget').value || '').trim();
+  const mode = document.getElementById('netMode').value;
+  if(!target){
+    showAlert('⚠️ Masukkan URL target!!');
+    return;
+  }
+  if(!target.startsWith('https://')){
+    showAlert('⚠️ URL harus diawali dengan https://');
+    return;
+  }
+  if(!isHttpsUrl(target)){
+    showAlert('⚠️ URL tidak valid.');
+    return;
+  }
+  document.getElementById('netStatus').textContent = `Menjalankan: ${target} • ${mode}`;
+  startOverlay({title:`Target: ${target}`, typedText:`Menjalankan ${mode} pada ${target}...`, duration:3600, finalBanner:`✅ Network  selesai`});
+});
+
+/* cancel network */
+document.getElementById('netCancel').addEventListener('click', ()=> {
+  document.getElementById('netStatus').textContent = 'Status: -';
+  document.getElementById('netTarget').value = '';
+});
+
+/* Chat send */
+document.getElementById('chatSend').addEventListener('click', ()=> {
+  const v = document.getElementById('chatInput').value.trim(); if(!v) return;
+  const chatBody = document.getElementById('chatBody');
+  const d = document.createElement('div'); d.style.margin='8px 0'; d.innerHTML = `<div style="text-align:right;color:#bfe"><b>Kamu:</b> ${escapeHtml(v)}</div>`;
+  chatBody.appendChild(d); chatBody.scrollTop = chatBody.scrollHeight;
+  document.getElementById('chatInput').value = '';
+  setTimeout(()=> {
+    const r = document.createElement('div'); r.style.margin='8px 0'; r.innerHTML = `<div style="color:#bfe"><b>Yozouw:</b> Balasan otomatis</div>`;
+    chatBody.appendChild(r); chatBody.scrollTop = chatBody.scrollHeight;
+  },700);
+});
+
+/* success banner helper */
+function showBanner(text){
+  document.querySelectorAll('.success').forEach(n=>n.remove());
+  const b = document.createElement('div'); b.className='success'; b.textContent = text;
+  document.querySelector('.viewport').insertAdjacentElement('afterend', b);
+  setTimeout(()=> b.remove(), 3000);
+}
+
+/* escape helper */
+function escapeHtml(s){ return s ? s.replace(/[&<"'>]/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m])) : ''; }
+
+/* init */
+show(0);
+</script>
+
+</body>
+</html>
+
+___
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>DAVZ AI Chat (Real) — Hacker UI</title>
+  <style>
+    :root{--bg:#040405;--neon:#00ff6a;--accent:#88ffb0;--mono: "Courier New", monospace}
+    html,body{height:100%;margin:0;background:radial-gradient(ellipse at top,#021006 0%,#040405 60%);font-family:var(--mono);color:var(--neon)}
+    .wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px}
+    .card{width:980px;max-width:96%;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.05));border-radius:12px;padding:18px;border:1px solid rgba(0,255,110,0.06)}
+    .header{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+    .dot{width:12px;height:12px;border-radius:50%;background:linear-gradient(180deg,#66ff99,#00ff6a)}
+    h1{margin:0;font-size:18px;color:var(--accent);letter-spacing:1px}
+    .main{display:grid;grid-template-columns:1fr 420px;gap:14px;margin-top:12px}
+    .panel{background:rgba(0,0,0,0.55);padding:12px;border-radius:8px;border:1px solid rgba(0,255,110,0.04);min-height:420px;overflow:hidden}
+    .log{flex:1;overflow:auto;padding:8px;border-radius:6px;background:linear-gradient(180deg, rgba(0,0,0,0.25), rgba(0,0,0,0.12))}
+    .msg{margin:8px 0;padding:10px;border-radius:8px;white-space:pre-wrap;font-size:13px}
+    .msg.user{background:rgba(0,0,0,0.35);border:1px solid rgba(0,255,110,0.04);align-self:flex-end}
+    .msg.ai{background:rgba(0,0,0,0.45);border:1px solid rgba(0,255,110,0.08);align-self:flex-start}
+    textarea{width:100%;min-height:84px;background:transparent;color:var(--neon);border:1px solid rgba(0,255,110,0.06);padding:8px;border-radius:8px}
+    button{background:transparent;border:1px solid rgba(0,255,110,0.08);color:var(--neon);padding:8px 10px;border-radius:8px;cursor:pointer}
+    .preview{overflow:auto;padding:8px;border-radius:6px;background:linear-gradient(180deg, rgba(0,0,0,0.20), rgba(0,0,0,0.10));min-height:300px}
+    pre.code{white-space:pre-wrap;background:rgba(0,0,0,0.6);padding:10px;border-radius:6px;border:1px solid rgba(0,255,110,0.04)}
+    .small{font-size:12px;color:rgba(136,255,176,0.45)}
+    @media (max-width:980px){ .main{grid-template-columns:1fr} }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="header">
+        <div class="dot" aria-hidden="true"></div>
+        <div>
+          <h1>DAVZ — AI Chat (Real)</h1>
+          <div class="small">Terhubung ke server lokal yang memanggil OpenAI (ChatGPT) API.</div>
+        </div>
+      </div>
+
+      <div class="main">
+        <div class="panel" style="display:flex;flex-direction:column">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div class="small">Mode: <select id="modeSelect"><option value="chat">Chat</option><option value="generate-html">Generate HTML</option></select></div>
+            <div class="small">Server: <span id="serverStatus">cek...</span></div>
+          </div>
+
+          <div class="log" id="log" role="log" aria-live="polite">
+            <div class="msg ai"><strong>DAVZ:</strong> Halo! Ketik pesan lalu klik KIRIM. Untuk membuat file HTML, pilih mode "Generate HTML".</div>
+          </div>
+
+          <div style="margin-top:8px">
+            <textarea id="prompt" placeholder="Tulis pertanyaan, atau tulis 'Buat HTML: halaman login responsive'"></textarea>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button id="sendBtn">KIRIM</button>
+              <button id="clearBtn">BERSIHKAN</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <div class="small">Preview / Hasil</div>
+            <div style="display:flex;gap:8px">
+              <button id="copyBtn">SALIN</button>
+              <a id="downloadLink" class="small" style="display:none" download="generated.html">UNDUH HTML</a>
+            </div>
+          </div>
+          <div class="preview" id="preview">
+            <div class="small">Hasil akan muncul di sini.</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+<script>
+  const API_URL = "http://localhost:3000/api/chat"; // ganti jika server berbeda
+  const log = document.getElementById('log');
+  const promptEl = document.getElementById('prompt');
+  const sendBtn = document.getElementById('sendBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const preview = document.getElementById('preview');
+  const copyBtn = document.getElementById('copyBtn');
+  const downloadLink = document.getElementById('downloadLink');
+  const serverStatus = document.getElementById('serverStatus');
+  const modeSelect = document.getElementById('modeSelect');
+
+  // cek server alive (simple)
+  fetch(API_URL, { method: 'OPTIONS' }).then(()=> serverStatus.textContent = 'online').catch(()=> serverStatus.textContent = 'offline');
+
+  function appendUser(text){
+    const d = document.createElement('div');
+    d.className='msg user';
+    d.innerHTML = '<strong>Anda:</strong> ' + escapeHtml(text);
+    log.appendChild(d);
+    d.scrollIntoView({behavior:'smooth', block:'nearest'});
+  }
+  function appendAI(text){
+    const d = document.createElement('div');
+    d.className='msg ai';
+    d.innerHTML = '<strong>DAVZ:</strong> ' + text;
+    log.appendChild(d);
+    d.scrollIntoView({behavior:'smooth', block:'nearest'});
+  }
+
+  function escapeHtml(s){ return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+  async function sendPrompt(){
+    const text = promptEl.value.trim();
+    if(!text) return;
+    appendUser(text);
+    promptEl.value = '';
+    appendAI('[...] Menghubungi server...');
+
+    try {
+      const resp = await fetch(API_URL, {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ prompt: text, mode: modeSelect.value })
+      });
+      const data = await resp.json();
+      // hapus indikator sementara (yang terakhir)
+      const last = log.querySelector('.msg.ai:last-child');
+      if(last && last.textContent.includes('Menghubungi server')) last.remove();
+
+      if(!resp.ok) {
+        const err = data?.error || JSON.stringify(data);
+        appendAI('[ERROR] ' + (typeof err === 'string' ? err : JSON.stringify(err)));
+        preview.innerHTML = '<pre class="code">'+escapeHtml(String(err))+'</pre>';
+        return;
+      }
+      const reply = data.text || '';
+      appendAI(escapeHtml(reply));
+      // jika mode generate-html -> tampilkan source dan tombol unduh
+      if(modeSelect.value === 'generate-html'){
+        preview.innerHTML = '<pre class="code">'+escapeHtml(reply)+'</pre>';
+        // siapkan unduh
+        const blob = new Blob([reply], {type:'text/html'});
+        const url = URL.createObjectURL(blob);
+        downloadLink.href = url;
+        downloadLink.style.display = 'inline-block';
+        downloadLink.download = 'generated_'+ new Date().toISOString().slice(0,19).replaceAll(':','-') +'.html';
+      } else {
+        preview.innerHTML = '<pre class="code">'+escapeHtml(reply)+'</pre>';
+        downloadLink.style.display = 'none';
+      }
+    } catch (e) {
+      appendAI('[ERROR] ' + e.message);
+      preview.innerHTML = '<pre class="code">'+escapeHtml(e.message)+'</pre>';
+    }
+  }
+
+  sendBtn.addEventListener('click', sendPrompt);
+  promptEl.addEventListener('keydown', (e)=>{ if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)) sendPrompt(); });
+  clearBtn.addEventListener('click', ()=>{ log.innerHTML = '<div class="msg ai"><strong>DAVZ:</strong> Halo! Ketik pesan lalu klik KIRIM.</div>'; preview.innerHTML = '<div class="small">Hasil akan muncul di sini.</div>'; downloadLink.style.display = 'none'; });
+
+  copyBtn.addEventListener('click', ()=> {
+    const codeEl = preview.querySelector('pre.code');
+    const textToCopy = codeEl ? codeEl.innerText : preview.innerText;
+    navigator.clipboard.writeText(textToCopy).then(()=> appendAI('[INFO] Teks preview disalin ke clipboard.'));
+  });
+
+  // helper: enable OPTIONS fetch on server for health-check
+  // (no-op)
+</script>
+</body>
+</html>
